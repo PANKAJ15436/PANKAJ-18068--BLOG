@@ -1,0 +1,180 @@
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Study of RSHash — Blog</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--muted:#9aa4b2;--accent:#60a5fa;--glass: rgba(255,255,255,0.03)}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial;color:#e6eef6;background:linear-gradient(180deg,#071021 0%,#081426 60%);-webkit-font-smoothing:antialiased}
+    header{padding:28px 20px;text-align:center}
+    header h1{margin:0;font-size:28px}
+    header p{margin:6px 0 0;color:var(--muted)}
+
+    .wrap{width:94%;max-width:1100px;margin:20px auto;display:grid;grid-template-columns:1fr 380px;gap:20px}
+    .card{background:var(--card);padding:20px;border-radius:12px;box-shadow:0 6px 24px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.02)}
+
+    .lead{color:var(--muted);line-height:1.6}
+    h2{margin-top:0}
+    pre{background:var(--glass);padding:12px;border-radius:8px;overflow:auto}
+
+    .controls{display:flex;gap:8px;margin-top:12px}
+    input[type=text], textarea{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    button{background:var(--accent);border:none;color:#042331;padding:8px 12px;border-radius:8px;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+
+    .result{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;background:#041428;padding:14px;border-radius:8px;color:#bfe3ff}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:8px;text-align:left;border-bottom:1px dashed rgba(255,255,255,0.03);font-size:13px}
+    th{color:var(--muted);font-weight:600}
+
+    .small{font-size:13px;color:var(--muted)}
+    footer{max-width:1100px;margin:18px auto 40px;text-align:center;color:var(--muted)}
+
+    @media (max-width:980px){.wrap{grid-template-columns:1fr;}.card{padding:16px}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>STUDY OF RSHASH ( ROBERT SEDGEWICK HASH )</h1>
+    <p class="small">A compact educational blog — definition, algorithm, complexity and an interactive JavaScript implementation with step-by-step visualization.</p>
+  </header>
+  <main class="wrap">
+    <section class="card">
+      <h2>WHAT IS RSHASH?</h2>
+      <p class="lead">RSHash is a simple, classic string hashing algorithm designed by Robert Sedgewick. It repeatedly multiplies the current hash by an evolving constant <code>a</code>, then adds the current character code. It's often used in academic examples to show how multiplicative string hashing works.</p>
+      <h3>ALGORITHM ( HIGH-LEVEL )</h3>
+      <ol class="small">
+        <li>Initialize <code>hash = 0</code>, <code>a = 63689</code>, <code>b = 378551</code>.</li>
+        <li>For each character <code>c</code> in the string: <code>hash = hash * a + c</code>; then <code>a = a * b</code>.</li>
+        <li>Optionally reduce the result to 32-bit unsigned representation.</li>
+      </ol>
+      <h3>TIME &amp; SPACE COMPLEXITY</h3>
+      <p class="small">Time: <strong>O(n)</strong> where <em>n</em> is the number of characters. Space: <strong>O(1)</strong> extra space (only a handful of integer variables).</p>
+      <h3>PROPERTIES &amp; NOTES</h3>
+      <ul class="small">
+        <li>RSHash is not cryptographically secure — it's intended for hash tables and teaching purposes.</li>
+        <li>Because <code>a</code> grows multiplicatively, implementations usually reduce with a fixed integer width (e.g. 32-bit unsigned) to simulate overflow and keep values bounded.</li>
+        <li>Collision properties are simple — better hash algorithms exist for production use (FNV-1a, MurmurHash, xxHash, etc.).</li>
+      </ul>
+      <h3>REFRENCE PSEUDOCODE</h3>
+      <pre>// RSHASH PSEUDOCODE 
+hash = 0
+b = 378551
+a = 63689
+for each byte c in input:
+    hash = hash * a + c
+    a = a * b
+return hash (mod 2^32)
+</pre>
+      <h2>INTERACTIVE DEMONSTRATION</h2>
+      <p class="small">Type text below and press <strong>Compute RSHash</strong>. The table will show intermediate values for each character (useful for understanding how the hash evolves).</p>
+      <label class="small">Input string</label>
+      <input id="inputText" type="text" value="Hello, RSHash!" />
+      <div class="controls">
+        <button id="computeBtn">Compute RSHash</button>
+        <button id="clearBtn" class="ghost">Clear</button>
+        <button id="downloadBtn" class="ghost">Download HTML</button>
+      </div>
+      <div style="margin-top:12px">
+        <div class="small">Final hash (unsigned 32-bit decimal):</div>
+        <div id="finalDec" class="result">—</div>
+        <div class="small" style="margin-top:8px">Final hash (hex):</div>
+        <div id="finalHex" class="result">—</div>
+      </div>
+      <div id="stepsArea"></div>
+    </section>
+    <aside class="card">
+      <h3>JS IMPLEMANTATION ( RSHASH )</h3>
+      <pre id="codeBlock">// RSHash in JavaScript (32-bit simulated)
+function rsHash32(str){
+  let b = 378551n;
+  let a = 63689n;
+  let hash = 0n;
+  for(let i=0;i<str.length;i++){
+    const code = BigInt(str.charCodeAt(i));
+    hash = (hash * a + code) & 0xFFFFFFFFn; // keep 32-bit
+    a = (a * b) & 0xFFFFFFFFn;
+  }
+  return Number(hash >>> 0n);
+}
+</pre>
+      <p class="small">This code uses <code>BigInt</code> to avoid JavaScript's floating-point errors and masks the result to 32 bits (like many C implementations).</p>
+      <h3>WHAT CAN YOU DO</h3>
+      <ul class="small">
+        <li>Experiment by typing different strings.</li>
+        <li>Observe intermediate hash and <code>a</code> values in the table.</li>
+        <li>Download the page for offline submission.</li>
+      </ul>
+    </aside>
+  </main>
+  <footer>
+    <p class="small">College project — RSHash study. Modify, reuse, and cite this for educational purposes.</p>
+  </footer>
+  <script>
+    function rsHashSteps(str){
+      const b = 378551n;
+      let a = 63689n;
+      let hash = 0n;
+      const rows = [];
+      for(let i=0;i<str.length;i++){
+        const ch = str[i];
+        const code = BigInt(str.charCodeAt(i));
+        hash = (hash * a + code) & 0xFFFFFFFFn;
+        rows.push({index:i, char: ch, code: Number(code), a: a & 0xFFFFFFFFn, hash: hash & 0xFFFFFFFFn});
+        a = (a * b) & 0xFFFFFFFFn;
+      }
+      return {rows, final: hash & 0xFFFFFFFFn};
+    }
+    const input = document.getElementById('inputText');
+    const computeBtn = document.getElementById('computeBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const stepsArea = document.getElementById('stepsArea');
+    const finalDec = document.getElementById('finalDec');
+    const finalHex = document.getElementById('finalHex');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    function renderSteps(result){
+      if(result.rows.length === 0){
+        stepsArea.innerHTML = '<p class="small">(empty string — no steps)</p>';
+        return;
+      }
+      let html = '<table><thead><tr><th>i</th><th>char</th><th>char code</th><th>a (32-bit)</th><th>hash (32-bit)</th></tr></thead><tbody>';
+      for(const r of result.rows){
+        html += `<tr><td>${r.index}</td><td>${escapeHtml(r.char)}</td><td>${r.code}</td><td>0x${r.a.toString(16).toUpperCase()}</td><td>0x${r.hash.toString(16).toUpperCase()} (${Number(r.hash) >>> 0})</td></tr>`;
+      }
+      html += '</tbody></table>';
+      stepsArea.innerHTML = html;
+    }
+    function escapeHtml(s){
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'\\n');
+    }
+    computeBtn.addEventListener('click', ()=>{
+      const str = input.value || '';
+      const res = rsHashSteps(str);
+      renderSteps(res);
+      finalDec.textContent = (Number(res.final) >>> 0);
+      finalHex.textContent = '0x' + res.final.toString(16).toUpperCase();
+      stepsArea.scrollIntoView({behavior:'smooth', block:'start'});
+    });
+    clearBtn.addEventListener('click', ()=>{
+      input.value = '';
+      stepsArea.innerHTML = '';
+      finalDec.textContent = '—';
+      finalHex.textContent = '—';
+    });
+    downloadBtn.addEventListener('click', ()=>{
+      const blob = new Blob([document.documentElement.outerHTML], {type: 'text/html'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'RSHash_study.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+    computeBtn.click();
+  </script>
+</body>
+</html>
